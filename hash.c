@@ -3,7 +3,7 @@
  * [ ] HASH TABLE
  * [ ] CHAINING / COLLISION FIX
  * [ ] REALLOC HASH TABLE
- * [ ] CHANGE VECTOR TO STATIC ARRAYS
+ * [ ] ARENA USE
 */
 
 #include <stddef.h>
@@ -18,8 +18,7 @@
 #define ARRAY_LENGTH(x) (sizeof(x) / sizeof((x)[0]))
 
 typedef struct {
-	int key;
-	int value;
+	vector *chain;
 }hashTable;
 
 typedef struct{
@@ -35,6 +34,15 @@ enum {
 	PRIMUS = 31,
 };
 
+//função para liberar a memoria da hashtable
+void freeHashTable(bucket *bkt, int hash){
+	if(bkt != NULL){
+		free(bkt[hash].hashTable->chain->items);	
+		free(bkt[hash].hashTable->chain);	
+		free(bkt[hash].hashTable);	
+		free(bkt);	
+	}
+}
 
 //função para converter um array de chars para um vetor de valores ASCII equivalentes
 vector *charToAscii(char *chars, vector *vt){
@@ -65,12 +73,22 @@ int calculateHash(char* chars, vector *vt){
 	return hash;
 }
 
+//função que inicializa a hashTable
 bucket *hashTableInit(char *key, int value){
+	//vetor temporario apenas para converter chars para ascii
 	vector *tempVector = initVector(BUCKET_SIZE);
+
+	//aloco o bucket na memoria
 	bucket *bkt = (bucket *) malloc(BUCKET_SIZE * sizeof(bucket));	
 	int hash = calculateHash(key, tempVector);
+
+	//aloco o hash table na memoria e a chain 
 	bkt[hash].hashTable = (hashTable *) malloc(BUCKET_SIZE * sizeof(hashTable));
-	bkt[hash].hashTable->value = value;
+	bkt[hash].hashTable->chain = initVector(1); 
+	//adicionamos o primeiro elemento
+	pushVector(bkt[hash].hashTable->chain, value);
+
+		
 	freeVector(tempVector);
 	return bkt;
 }
@@ -88,13 +106,13 @@ int main(void){
 	//vetor->items[hash] = value;
 	//printf("%d\n", vetor->items[hash]);	
 	bucket *bkt = hashTableInit(key, value);
-	printf("%d\n", bkt[hash].hashTable->value);
+	printf("%d\n", bkt[hash].hashTable->chain->items[0]);
 
 
 
 
-	free(bkt[hash].hashTable);	
-	free(bkt);	
+	
+	freeHashTable(bkt, hash);
 	freeVector(temp);
 	return 0;
 }
