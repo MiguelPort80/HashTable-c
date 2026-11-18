@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+
 typedef struct{
 	int length;
 	int capacity;
@@ -24,11 +25,19 @@ int pushVector(vector *vt, int value);
 //deleta o ultimo elemento
 int popVector(vector *vt);
 
+//acessa um elemento informando o valor
+int accessValue(vector *vt, int value);
+
+//acessa um elemento informando a index
+int accessIndex(vector *vt, int index);
+
 #ifdef VECTOR_IMPLEMENTATION
 //libera de forma segura nosso vetor e os items
 void freeVector(vector *vt){
 	if( vt != NULL) {
 		free(vt->items);
+		free(vt);
+	}else{
 		free(vt);
 	}
 }
@@ -39,7 +48,7 @@ vector *initVector(int capacity){
 	vector *v1 = malloc(sizeof(vector));
 
 	if(v1 == NULL){
-		perror("Erro ao alocar memória para o vetor: ");
+		printf("malloc: ");
 		freeVector(v1);
 		exit(1);	
 	}
@@ -49,7 +58,7 @@ vector *initVector(int capacity){
 	v1->items = (int *) malloc(capacity * sizeof(int));
 
 	if(v1->items == NULL){
-		perror("Erro ao alocar memória para os items: ");
+		printf("malloc: ");
 		freeVector(v1);
 		exit(1);	
 	}
@@ -60,7 +69,7 @@ vector *initVector(int capacity){
 int pushVector(vector *vt, int value){
 
 	if(vt == NULL){
-		perror("Erro, vetor nulo ");
+		printf("ERROR NULL VECTOR");
 		return 1;
 	}
 
@@ -73,7 +82,7 @@ int pushVector(vector *vt, int value){
 
 
 		if(temp == NULL){
-			perror("Erro ao realocar memória para os items: ");
+			printf("realloc: ");
 			freeVector(vt);
 			return 1;	
 		}
@@ -89,7 +98,7 @@ int pushVector(vector *vt, int value){
 //deleta o ultimo elemento
 int popVector(vector *vt){
 	if(vt == NULL){
-		perror("Erro, vetor nulo ");
+		printf("ERROR NULL VECTOR");
 		return 1;
 	}
 	if(vt->length > 0){
@@ -100,6 +109,39 @@ int popVector(vector *vt){
 	return 0;
 }
 
+//acessa um elemento informando o valor
+int accessValue(vector *vt ,int value){
+	if(vt == NULL){
+		printf("ERROR NULL VECTOR");
+		return 1;
+	}else{
+		for(int i = 0; i <= vt->length; i++){
+			if(vt->items[i] == value){
+				return vt->items[i];
+			}	
+		}
+		printf("VALUE NOT FOUND");
+		return 1;
+	}
+	return 0;	
+}
+
+//acessa um elemento informando a index
+int accessIndex(vector *vt ,int index){
+	if(vt == NULL){
+		printf("ERROR NULL VECTOR");
+		return 1;
+	}else{
+		for(int i = 0; i <= vt->length; i++){
+			if(i == index){
+				return vt->items[i];
+			}	
+		}
+		printf("INDEX NOT FOUND");
+		return 1;
+	}
+	return 0;	
+}
 
 #endif
 #endif
