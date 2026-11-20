@@ -1,6 +1,6 @@
 /* TODO:
  * [x] HASHING FUCTION
- * [ ] HASH TABLE
+ * [x] HASH TABLE
  * [ ] CHAINING / COLLISION FIX
  * [ ] REALLOC HASH TABLE
  * [ ] ARENA USE
@@ -16,30 +16,31 @@
 #include "vector.h"
 
 #define ARRAY_LENGTH(x) (sizeof(x) / sizeof((x)[0]))
-
-typedef struct {
-	vector *chain;
-}hashTable;
-
-typedef struct{
-	hashTable* hashTable;
-}bucket;
-
-
-
 enum {
 	//tamanho da hash, vai ser nosso modulo da função de hash polinomial
-	BUCKET_SIZE = 10,
+	BUCKET_SIZE = 3,
 	//vai ser nossa base da função de hash polinomial
 	PRIMUS = 31,
 };
 
+
+typedef struct {
+	int *chain;
+	int *hashes;
+}bucket;
+
+typedef struct{
+	bucket* bucket;
+}hashTable;
+
+
+
 //função para liberar a memoria da hashtable
-void freeHashTable(bucket *bkt, int hash){
+void freeHashTable(hashTable *bkt, int hash){
 	if(bkt != NULL){
-		free(bkt[hash].hashTable->chain->items);	
-		free(bkt[hash].hashTable->chain);	
-		free(bkt[hash].hashTable);	
+		free(bkt[hash].bucket->hashes);	
+		free(bkt[hash].bucket->chain);	
+		free(bkt[hash].bucket);	
 		free(bkt);	
 	}
 }
@@ -57,8 +58,9 @@ vector *charToAscii(char *chars, vector *vt){
 
 
 //função que calcula o hash polinomial, basicamente ela transforma uma string em uma chave que será o local onde armazenaremos o valor informado
-int calculateHash(char* chars, vector *vt){
+int calculateHash(char* chars){
 
+	vector *vt = initVector(BUCKET_SIZE);
 	charToAscii(chars, vt);
 
 	int hash = 0;
@@ -70,49 +72,81 @@ int calculateHash(char* chars, vector *vt){
 	}
 	hash = temp % BUCKET_SIZE;
 	//hash = temp;
+	freeVector(vt);
 	return hash;
 }
 
-//função que inicializa a hashTable
-bucket *hashTableInit(char *key, int value){
+//função que inicializa a bucket
+hashTable *hashInit(char *key, int value){
 	//vetor temporario apenas para converter chars para ascii
 	vector *tempVector = initVector(BUCKET_SIZE);
 
-	//aloco o bucket na memoria
-	bucket *bkt = (bucket *) malloc(BUCKET_SIZE * sizeof(bucket));	
-	int hash = calculateHash(key, tempVector);
+	//aloco o hashTable na memoria
+	hashTable *bkt = (hashTable *) malloc(BUCKET_SIZE * sizeof(hashTable));	
+	int hash = calculateHash(key);
 
 	//aloco o hash table na memoria e a chain 
-	bkt[hash].hashTable = (hashTable *) malloc(BUCKET_SIZE * sizeof(hashTable));
-	bkt[hash].hashTable->chain = initVector(1); 
+	bkt[hash].bucket = (bucket *) malloc(BUCKET_SIZE * sizeof(bucket));
+	bkt[hash].bucket->chain = (int *) malloc(BUCKET_SIZE * sizeof(int));
+	bkt[hash].bucket->hashes = (int *) malloc(BUCKET_SIZE * sizeof(int));
 	//adicionamos o primeiro elemento
-	pushVector(bkt[hash].hashTable->chain, value);
+	for(long unsigned int i = 0; i < BUCKET_SIZE; i++){
+		//valor sentinela
+		bkt[hash].bucket->hashes[i] = -1;
+	}
+	bkt[hash].bucket->chain[0] = value; 
+	bkt[hash].bucket->hashes[0] = hash; 
+	printf("%d\n", bkt[hash].bucket->hashes[0]);
 
+	
 		
 	freeVector(tempVector);
 	return bkt;
 }
 
-//TODO
-int hashTableInsert(vector* vetor);
-int hashTableSearch(char* key);
+int hashInsert(hashTable *bkt,char *key ,int value){
+	if(bkt == NULL)
+		return 1;
+
+	int hash = calculateHash(key);	
+	
+	for(long unsigned int i = 0; i < BUCKET_SIZE; i++){
+		if(bkt[hash].bucket->hashes[i] != -1){
+			bkt[hash].bucket->chain[i] = value;
+		}	
+	}
+	return 0;
+}
+int hashSearch(hashTable *bkt, char *key){
+	if(key == NULL || bkt == NULL){
+		return 1;
+	}
+	int hash = calculateHash(key);
+	for(long unsigned int i = 0; i < BUCKET_SIZE; i++){
+		if(bkt[hash].bucket->hashes[i] == hash){
+			return bkt[hash].bucket->chain[i];
+		}	
+	}	
+	return 0;
+}
 
 int main(void){
-	vector *temp = initVector(BUCKET_SIZE);	
 	char *key = "eu amo sonic";
-	int value = 21;
-	int hash = calculateHash(key, temp);
+	int value = 20;
+	int hash = calculateHash(key);
+	hashTable *bkt = hashInit(key, value);
 
-	//vetor->items[hash] = value;
-	//printf("%d\n", vetor->items[hash]);	
-	bucket *bkt = hashTableInit(key, value);
-	printf("%d\n", bkt[hash].hashTable->chain->items[0]);
+	char *k2 = "miguel";
+	int v2 = 21;
+	int h2 = calculateHash(k2);
+	hashInsert(bkt,k2,v2);
+	printf("%d\n", hashSearch(bkt,key));
+	printf("%d\n", hashSearch(bkt,k2));
 
 
 
 
 	
 	freeHashTable(bkt, hash);
-	freeVector(temp);
 	return 0;
 }
