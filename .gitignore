@@ -1,6 +1,7 @@
 #arquivos pessoais
 *.swp
 tags
+.gdb_history
 # Prerequisites
 *.d
 
