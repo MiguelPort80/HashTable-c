@@ -9,7 +9,6 @@
 #include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <math.h>
 #include <string.h>
 
 #define VECTOR_IMPLEMENTATION
@@ -27,6 +26,7 @@ enum {
 typedef struct {
 	int *chain;
 	int *hashes;
+	int *occupied;
 }bucket;
 
 typedef struct{
@@ -36,11 +36,14 @@ typedef struct{
 
 
 //função para liberar a memoria da hashtable
-void freeHashTable(hashTable *bkt, int hash){
+void freeHashTable(hashTable *bkt){
 	if(bkt != NULL){
-		free(bkt[hash].bucket->hashes);	
-		free(bkt[hash].bucket->chain);	
-		free(bkt[hash].bucket);	
+		for(int i = 0; i < BUCKET_SIZE; i++){
+			free(bkt[i].bucket->hashes);	
+			free(bkt[i].bucket->chain);	
+			free(bkt[i].bucket->occupied);	
+			free(bkt[i].bucket);	
+		}
 		free(bkt);	
 	}
 }
@@ -77,26 +80,30 @@ int calculateHash(char* chars){
 }
 
 //função que inicializa a bucket
-hashTable *hashInit(char *key, int value){
+hashTable *hashInit(){
 	//vetor temporario apenas para converter chars para ascii
 	vector *tempVector = initVector(BUCKET_SIZE);
 
 	//aloco o hashTable na memoria
-	hashTable *bkt = (hashTable *) malloc(BUCKET_SIZE * sizeof(hashTable));	
-	int hash = calculateHash(key);
+	hashTable *bkt = (hashTable *) calloc(BUCKET_SIZE , sizeof(hashTable));	
+	
 
 	//aloco o hash table na memoria e a chain 
-	bkt[hash].bucket = (bucket *) malloc(BUCKET_SIZE * sizeof(bucket));
-	bkt[hash].bucket->chain = (int *) malloc(BUCKET_SIZE * sizeof(int));
-	bkt[hash].bucket->hashes = (int *) malloc(BUCKET_SIZE * sizeof(int));
-	//adicionamos o primeiro elemento
-	for(long unsigned int i = 0; i < BUCKET_SIZE; i++){
-		//valor sentinela
-		bkt[hash].bucket->hashes[i] = -1;
+	for(int i = 0; i < BUCKET_SIZE; i++){
+		bkt[i].bucket = (bucket *) calloc(BUCKET_SIZE , sizeof(bucket));
+
+		if(bkt[i].bucket == NULL)
+			return NULL;
+
+		bkt[i].bucket->chain = (int *) calloc(BUCKET_SIZE, sizeof(int));
+		bkt[i].bucket->hashes = (int *) calloc(BUCKET_SIZE, sizeof(int));
+		bkt[i].bucket->occupied = (int *) calloc(BUCKET_SIZE, sizeof(int));
+
 	}
-	bkt[hash].bucket->chain[0] = value; 
-	bkt[hash].bucket->hashes[0] = hash; 
-	printf("%d\n", bkt[hash].bucket->hashes[0]);
+		//adicionamos o primeiro elemento
+	//bkt[hash].bucket->chain[0] = value; 
+	//bkt[hash].bucket->hashes[0] = hash; 
+	//bkt[hash].bucket->occupied[0] = 1; 
 
 	
 		
@@ -104,49 +111,58 @@ hashTable *hashInit(char *key, int value){
 	return bkt;
 }
 
-int hashInsert(hashTable *bkt,char *key ,int value){
-	if(bkt == NULL)
-		return 1;
 
-	int hash = calculateHash(key);	
-	
-	for(long unsigned int i = 0; i < BUCKET_SIZE; i++){
-		if(bkt[hash].bucket->hashes[i] != -1){
+int hashInsert(hashTable *bkt,char *key ,int value){
+	if(bkt == NULL || key == NULL){
+		return 1;
+	}
+
+	int hash = calculateHash(key);
+	for(int i = 0; i < BUCKET_SIZE; i++){
+		if(bkt[hash].bucket->occupied[i] == 0){
 			bkt[hash].bucket->chain[i] = value;
+			bkt[hash].bucket->occupied[i] = 1;
+			break;
 		}	
 	}
 	return 0;
 }
+
+
 int hashSearch(hashTable *bkt, char *key){
 	if(key == NULL || bkt == NULL){
 		return 1;
 	}
+
 	int hash = calculateHash(key);
-	for(long unsigned int i = 0; i < BUCKET_SIZE; i++){
+
+	for(int i = 0; i < BUCKET_SIZE; i++){
 		if(bkt[hash].bucket->hashes[i] == hash){
 			return bkt[hash].bucket->chain[i];
 		}	
 	}	
-	return 0;
+
+	printf("Key not found\n");
+	return 1;
 }
 
 int main(void){
+
 	char *key = "eu amo sonic";
 	int value = 20;
-	int hash = calculateHash(key);
-	hashTable *bkt = hashInit(key, value);
+	hashTable *bkt = hashInit();
+	hashInsert(bkt,key,value);
 
 	char *k2 = "miguel";
 	int v2 = 21;
 	int h2 = calculateHash(k2);
 	hashInsert(bkt,k2,v2);
-	printf("%d\n", hashSearch(bkt,key));
-	printf("%d\n", hashSearch(bkt,k2));
-
-
+	printf("direct %d\n", bkt[h2].bucket->chain[0]);
+	printf("search 1 %d\n", hashSearch(bkt,key));
+	printf("search 2 %d\n", hashSearch(bkt,k2));
 
 
 	
-	freeHashTable(bkt, hash);
+	freeHashTable(bkt);
 	return 0;
 }
