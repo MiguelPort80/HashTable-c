@@ -1,7 +1,7 @@
 /* TODO:
  * [x] HASHING FUCTION
  * [x] HASH TABLE
- * [ ] CHAINING / COLLISION FIX
+ * [x] CHAINING / COLLISION FIX
  * [ ] REALLOC HASH TABLE
  * [ ] ARENA USE
 */
@@ -100,18 +100,12 @@ hashTable *hashInit(){
 		bkt[i].bucket->occupied = (int *) calloc(BUCKET_SIZE, sizeof(int));
 
 	}
-		//adicionamos o primeiro elemento
-	//bkt[hash].bucket->chain[0] = value; 
-	//bkt[hash].bucket->hashes[0] = hash; 
-	//bkt[hash].bucket->occupied[0] = 1; 
-
-	
 		
 	freeVector(tempVector);
 	return bkt;
 }
 
-
+//insere um valor na hash table
 int hashInsert(hashTable *bkt,char *key ,int value){
 	if(bkt == NULL || key == NULL){
 		return 1;
@@ -119,8 +113,11 @@ int hashInsert(hashTable *bkt,char *key ,int value){
 
 	int hash = calculateHash(key);
 	for(int i = 0; i < BUCKET_SIZE; i++){
+		//verifica se a posição já foi ocupada
+		//se estiver vazia o resultado será 0
 		if(bkt[hash].bucket->occupied[i] == 0){
 			bkt[hash].bucket->chain[i] = value;
+			bkt[hash].bucket->hashes[i] = hash;
 			bkt[hash].bucket->occupied[i] = 1;
 			break;
 		}	
@@ -129,6 +126,7 @@ int hashInsert(hashTable *bkt,char *key ,int value){
 }
 
 
+//procura um valor na hash table
 int hashSearch(hashTable *bkt, char *key){
 	if(key == NULL || bkt == NULL){
 		return 1;
@@ -148,21 +146,33 @@ int hashSearch(hashTable *bkt, char *key){
 
 int main(void){
 
-	char *key = "eu amo sonic";
-	int value = 20;
 	hashTable *bkt = hashInit();
-	hashInsert(bkt,key,value);
+
+	char *k1 = "eu amo sonic";
+	int v1 = 20;
+	hashInsert(bkt,k1,v1);
 
 	char *k2 = "miguel";
 	int v2 = 21;
-	int h2 = calculateHash(k2);
 	hashInsert(bkt,k2,v2);
-	printf("direct %d\n", bkt[h2].bucket->chain[0]);
-	printf("search 1 %d\n", hashSearch(bkt,key));
+
+	printf("search 1 %d\n", hashSearch(bkt,k1));
 	printf("search 2 %d\n", hashSearch(bkt,k2));
-
-
 	
+	//================== TESTE DE COLISÃO ===================
+
+	char *k3 = "a";
+	int v3 = 22;
+	hashInsert(bkt,k3,v3);
+
+	printf("search 3 %d\n", hashSearch(bkt,k3));
+
+	char *k4 = "k";
+	int v4 = 23;
+	hashInsert(bkt,k4,v4);
+
+	printf("search 4 %d\n", hashSearch(bkt,k4));
+
 	freeHashTable(bkt);
 	return 0;
 }
