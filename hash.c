@@ -1,7 +1,8 @@
 /* TODO:
  * [x] HASHING FUCTION
  * [x] HASH TABLE
- * [x] CHAINING / COLLISION FIX
+ * [x] CHAINING 
+ * [ ] COLLISION FIX
  * [ ] REALLOC HASH TABLE
  * [ ] ARENA USE
 */
@@ -27,6 +28,7 @@ typedef struct {
 	int *chain;
 	int *hashes;
 	int *occupied;
+	char *keys[];
 }bucket;
 
 typedef struct{
@@ -85,20 +87,25 @@ hashTable *hashInit(){
 	vector *tempVector = initVector(BUCKET_SIZE);
 
 	//aloco o hashTable na memoria
-	hashTable *bkt = (hashTable *) calloc(BUCKET_SIZE , sizeof(hashTable));	
+	hashTable *bkt = (hashTable *) malloc(BUCKET_SIZE * sizeof(hashTable));	
 	
 
 	//aloco o hash table na memoria e a chain 
 	for(int i = 0; i < BUCKET_SIZE; i++){
-		bkt[i].bucket = (bucket *) calloc(BUCKET_SIZE , sizeof(bucket));
+		bkt[i].bucket = (bucket *) malloc(BUCKET_SIZE * sizeof(bucket));
 
-		if(bkt[i].bucket == NULL)
+		if(bkt[i].bucket == NULL){
+			printf("Cannot allocate memory to hashTable.bucket");
 			return NULL;
+		}
 
 		bkt[i].bucket->chain = (int *) calloc(BUCKET_SIZE, sizeof(int));
 		bkt[i].bucket->hashes = (int *) calloc(BUCKET_SIZE, sizeof(int));
 		bkt[i].bucket->occupied = (int *) calloc(BUCKET_SIZE, sizeof(int));
-
+		if(bkt[i].bucket->chain == NULL || bkt[i].bucket->hashes == NULL || bkt[i].bucket->occupied == NULL){
+			printf("Cannot allocate memory to hashTable.bucket->x");
+			return NULL;
+		}
 	}
 		
 	freeVector(tempVector);
@@ -119,14 +126,17 @@ int hashInsert(hashTable *bkt,char *key ,int value){
 			bkt[hash].bucket->chain[i] = value;
 			bkt[hash].bucket->hashes[i] = hash;
 			bkt[hash].bucket->occupied[i] = 1;
-			break;
+			bkt[hash].bucket->keys[i] = key;
+			return 0;
 		}	
 	}
-	return 0;
+
+	return 1;
 }
 
-
 //procura um valor na hash table
+//hulk gosta de função que não funciona
+//FODASE EU VOU SER O MELHOR PROGRAMADOR DO MUNDO
 int hashSearch(hashTable *bkt, char *key){
 	if(key == NULL || bkt == NULL){
 		return 1;
@@ -135,9 +145,11 @@ int hashSearch(hashTable *bkt, char *key){
 	int hash = calculateHash(key);
 
 	for(int i = 0; i < BUCKET_SIZE; i++){
-		if(bkt[hash].bucket->hashes[i] == hash){
-			return bkt[hash].bucket->chain[i];
-		}	
+			if(bkt[hash].bucket->hashes[i] == hash){
+				if(strcmp(bkt[hash].bucket->keys[i], key) == 0){
+					return bkt[hash].bucket->chain[i];
+				}
+			}
 	}	
 
 	printf("Key not found\n");
@@ -173,6 +185,8 @@ int main(void){
 
 	printf("search 4 %d\n", hashSearch(bkt,k4));
 
+
+	printf("%ld \n", sizeof(bucket));
 	freeHashTable(bkt);
 	return 0;
 }
