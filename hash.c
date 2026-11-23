@@ -2,7 +2,7 @@
  * [x] HASHING FUCTION
  * [x] HASH TABLE
  * [x] CHAINING 
- * [ ] COLLISION FIX
+ * [x] COLLISION FIX
  * [ ] REALLOC HASH TABLE
  * [ ] ARENA USE
 */
@@ -15,18 +15,20 @@
 #define VECTOR_IMPLEMENTATION
 #include "vector.h"
 
-#define ARRAY_LENGTH(x) (sizeof(x) / sizeof((x)[0]))
 enum {
 	//tamanho da hash, vai ser nosso modulo da função de hash polinomial
 	BUCKET_SIZE = 3,
 	//vai ser nossa base da função de hash polinomial
 	PRIMUS = 31,
+	//enums de status para a hashTable
+	HASH_OK = 0,
+	HASH_INVALID = 1,
+	HASH_BUCKET_FULL = 2
 };
 
 
 typedef struct {
 	int *chain;
-	int *hashes;
 	int *occupied;
 	char *keys[];
 }bucket;
@@ -39,15 +41,28 @@ typedef struct{
 
 //função para liberar a memoria da hashtable
 void freeHashTable(hashTable *bkt){
-	if(bkt != NULL){
-		for(int i = 0; i < BUCKET_SIZE; i++){
-			free(bkt[i].bucket->hashes);	
-			free(bkt[i].bucket->chain);	
-			free(bkt[i].bucket->occupied);	
-			free(bkt[i].bucket);	
-		}
-		free(bkt);	
+	if(bkt == NULL)
+		return;
+
+
+	if(bkt->bucket != NULL){
+			for(int i = 0; i < BUCKET_SIZE; i++){
+				//só para simplificar o uso de bucket
+				bucket *p = bkt[i].bucket;
+				if (p == NULL) continue;
+
+				for(int j = 0; j < BUCKET_SIZE; j++){
+					free(p->keys[j]);	
+				}
+				free(p->chain);	
+				free(p->occupied);	
+				free(p);	
+
+
+			}
 	}
+
+		free(bkt);	
 }
 
 //função para converter um array de chars para um vetor de valores ASCII equivalentes
@@ -92,7 +107,7 @@ hashTable *hashInit(){
 
 	//aloco o hash table na memoria e a chain 
 	for(int i = 0; i < BUCKET_SIZE; i++){
-		bkt[i].bucket = (bucket *) malloc(BUCKET_SIZE * sizeof(bucket));
+		bkt[i].bucket = calloc(1, sizeof(bucket) +  BUCKET_SIZE * sizeof(char *));
 
 		if(bkt[i].bucket == NULL){
 			printf("Cannot allocate memory to hashTable.bucket");
@@ -100,9 +115,8 @@ hashTable *hashInit(){
 		}
 
 		bkt[i].bucket->chain = (int *) calloc(BUCKET_SIZE, sizeof(int));
-		bkt[i].bucket->hashes = (int *) calloc(BUCKET_SIZE, sizeof(int));
 		bkt[i].bucket->occupied = (int *) calloc(BUCKET_SIZE, sizeof(int));
-		if(bkt[i].bucket->chain == NULL || bkt[i].bucket->hashes == NULL || bkt[i].bucket->occupied == NULL){
+		if(bkt[i].bucket->chain == NULL || bkt[i].bucket->occupied == NULL){
 			printf("Cannot allocate memory to hashTable.bucket->x");
 			return NULL;
 		}
@@ -115,7 +129,7 @@ hashTable *hashInit(){
 //insere um valor na hash table
 int hashInsert(hashTable *bkt,char *key ,int value){
 	if(bkt == NULL || key == NULL){
-		return 1;
+		return HASH_INVALID;
 	}
 
 	int hash = calculateHash(key);
@@ -124,14 +138,14 @@ int hashInsert(hashTable *bkt,char *key ,int value){
 		//se estiver vazia o resultado será 0
 		if(bkt[hash].bucket->occupied[i] == 0){
 			bkt[hash].bucket->chain[i] = value;
-			bkt[hash].bucket->hashes[i] = hash;
 			bkt[hash].bucket->occupied[i] = 1;
-			bkt[hash].bucket->keys[i] = key;
-			return 0;
+			//strdup duplica a string key para o valor de keys, retorna um ponteiro para a localização da string. Melhor que usar a key pura(mexer com strings em C é uma merda
+			bkt[hash].bucket->keys[i] = strdup(key);
+			return HASH_OK;
 		}	
 	}
-
-	return 1;
+	fprintf(stderr, "Error: Bucket %d is already full, cannot insert value key['%s']:%d\n",hash,key,value);
+	return HASH_BUCKET_FULL;
 }
 
 //procura um valor na hash table
@@ -145,15 +159,23 @@ int hashSearch(hashTable *bkt, char *key){
 	int hash = calculateHash(key);
 
 	for(int i = 0; i < BUCKET_SIZE; i++){
-			if(bkt[hash].bucket->hashes[i] == hash){
+				//compara a string de keys[i] com a key informada
 				if(strcmp(bkt[hash].bucket->keys[i], key) == 0){
 					return bkt[hash].bucket->chain[i];
 				}
-			}
 	}	
 
 	printf("Key not found\n");
 	return 1;
+}
+
+//imprime toda hashTable
+void printHashTable(hashTable *bkt){
+	for(int i = 0; i < BUCKET_SIZE; i++){
+		for (int j = 0; j < BUCKET_SIZE; j++){
+			printf("%s = %d\n",bkt[i].bucket->keys[j], bkt[i].bucket->chain[j] );
+		}
+	}	
 }
 
 int main(void){
@@ -171,8 +193,6 @@ int main(void){
 	printf("search 1 %d\n", hashSearch(bkt,k1));
 	printf("search 2 %d\n", hashSearch(bkt,k2));
 	
-	//================== TESTE DE COLISÃO ===================
-
 	char *k3 = "a";
 	int v3 = 22;
 	hashInsert(bkt,k3,v3);
@@ -185,8 +205,37 @@ int main(void){
 
 	printf("search 4 %d\n", hashSearch(bkt,k4));
 
+	char *k5 = "s";
+	int v5 = 24;
+	hashInsert(bkt,k5,v5);
 
-	printf("%ld \n", sizeof(bucket));
+	printf("search 5 %d\n", hashSearch(bkt,k5));
+
+
+	char *k6 = "w";
+	int v6 = 25;
+	hashInsert(bkt,k6,v6);
+
+	printf("search 6 %d\n", hashSearch(bkt,k6));
+	
+	//vai dar erro
+	char *k7 = "t";
+	int v7 = 26;
+	hashInsert(bkt,k7,v7);
+
+	char *k8 = "odeio isso";
+	int v8 = 28;
+	hashInsert(bkt,k8,v8);	
+	
+	char *k9 = "porra";
+	int v9 = 29;
+	hashInsert(bkt,k9,v9);	
+
+	char *k10 = "0";
+	int v10 = 29;
+	hashInsert(bkt,k10,v10);	
+
+	printHashTable(bkt);
 	freeHashTable(bkt);
 	return 0;
 }
