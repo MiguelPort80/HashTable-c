@@ -177,6 +177,8 @@ void printHashTable(hashTable *bkt){
 		}
 	}	
 }
+//TODO
+void reallocHashTable(hashTable *bkt);
 
 int main(void){
 
