@@ -171,14 +171,40 @@ int hashSearch(hashTable *bkt, char *key){
 
 //imprime toda hashTable
 void printHashTable(hashTable *bkt){
+	if(bkt == NULL)
+		return;
 	for(int i = 0; i < BUCKET_SIZE; i++){
 		for (int j = 0; j < BUCKET_SIZE; j++){
 			printf("%s = %d\n",bkt[i].bucket->keys[j], bkt[i].bucket->chain[j] );
 		}
 	}	
 }
+
 //TODO
-void reallocHashTable(hashTable *bkt);
+hashTable *reallocHashTable(hashTable *bkt){
+	if(bkt == NULL)
+		return NULL;
+	hashTable *tempHash = realloc(bkt, sizeof(hashTable) * 2);	
+	bucket *tempBucket = realloc(tempHash->bucket, sizeof(bucket) * 2);
+
+	if(tempBucket == NULL){
+		printf("Cannot allocate memory to hashTable.bucket");
+		return NULL;
+	}
+
+	int *tempChain= realloc(tempBucket->chain ,sizeof(int)*2);
+	printf("%d\n", tempChain[0]);
+	int *tempOccupied = realloc(tempBucket->occupied, sizeof(int) * 2);
+
+	if(tempChain == NULL || tempOccupied == NULL){
+		printf("Cannot allocate memory to hashTable.bucket->x");
+		return NULL;
+	}
+
+	return tempHash;
+}
+
+
 
 int main(void){
 
@@ -221,6 +247,7 @@ int main(void){
 	printf("search 6 %d\n", hashSearch(bkt,k6));
 	
 	//vai dar erro
+//	bkt = reallocHashTable(bkt);
 	char *k7 = "t";
 	int v7 = 26;
 	hashInsert(bkt,k7,v7);
@@ -233,8 +260,9 @@ int main(void){
 	int v9 = 29;
 	hashInsert(bkt,k9,v9);	
 
+	// ====
 	char *k10 = "0";
-	int v10 = 29;
+	int v10 = 30;
 	hashInsert(bkt,k10,v10);	
 
 	printHashTable(bkt);
