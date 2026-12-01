@@ -98,8 +98,6 @@ int calculateHash(char* chars){
 
 //função que inicializa a bucket
 hashTable *hashInit(){
-	//vetor temporario apenas para converter chars para ascii
-	vector *tempVector = initVector(BUCKET_SIZE);
 
 	//aloco o hashTable na memoria
 	hashTable *bkt = (hashTable *) malloc(BUCKET_SIZE * sizeof(hashTable));	
@@ -122,7 +120,6 @@ hashTable *hashInit(){
 		}
 	}
 		
-	freeVector(tempVector);
 	return bkt;
 }
 
@@ -184,22 +181,43 @@ void printHashTable(hashTable *bkt){
 hashTable *reallocHashTable(hashTable *bkt){
 	if(bkt == NULL)
 		return NULL;
-	hashTable *tempHash = realloc(bkt, sizeof(hashTable) * 2);	
-	bucket *tempBucket = realloc(tempHash->bucket, sizeof(bucket) * 2);
 
-	if(tempBucket == NULL){
+	//size_t test = sizeof(*bkt) * 2;//16
+	hashTable *tempHash = malloc(sizeof(*bkt)*2);//8	
+
+	if(tempHash == NULL){
 		printf("Cannot allocate memory to hashTable.bucket");
 		return NULL;
 	}
 
-	int *tempChain= realloc(tempBucket->chain ,sizeof(int)*2);
-	printf("%d\n", tempChain[0]);
-	int *tempOccupied = realloc(tempBucket->occupied, sizeof(int) * 2);
+	for(int i = 0; i < BUCKET_SIZE; i++){
+		tempHash[i].bucket = calloc(1, sizeof(*bkt->bucket) + BUCKET_SIZE * 2 * sizeof(char *) );
 
-	if(tempChain == NULL || tempOccupied == NULL){
-		printf("Cannot allocate memory to hashTable.bucket->x");
-		return NULL;
+		if(tempHash[i].bucket == NULL){
+			printf("Cannot allocate memory to hashTable.bucket");
+			return NULL;
+		}
+
+		tempHash[i].bucket->chain = (int *) calloc(BUCKET_SIZE*2, sizeof(int));
+		tempHash[i].bucket->occupied = (int *) calloc(BUCKET_SIZE*2, sizeof(int));
+		if(tempHash[i].bucket->chain == NULL || tempHash[i].bucket->occupied == NULL){
+			printf("Cannot allocate memory to hashTable.bucket->x");
+			return NULL;
+		}
 	}
+
+	for(int i = 0; i < BUCKET_SIZE; i++){
+		tempHash[i] = bkt[i];
+		tempHash[i].bucket = bkt[i].bucket;
+		for (int j = 0; j < BUCKET_SIZE; j++){
+			tempHash[i].bucket->chain[j] = bkt[i].bucket->chain[j];	
+			tempHash[i].bucket->occupied[j] = bkt[i].bucket->occupied[j];	
+			tempHash[i].bucket->keys[j] = bkt[i].bucket->keys[j];	
+		}
+	}	
+
+	printHashTable(tempHash);
+	//============================================
 
 	return tempHash;
 }
@@ -266,6 +284,9 @@ int main(void){
 	hashInsert(bkt,k10,v10);	
 
 	printHashTable(bkt);
+
+	printf("||||||||||||||||||||||||||||||||||||||||||||||||||||||");
+	reallocHashTable(bkt);
 	freeHashTable(bkt);
 	return 0;
 }
