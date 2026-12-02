@@ -6,14 +6,19 @@
  * [ ] REALLOC HASH TABLE
  * [ ] ARENA USE
 */
-
 #include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <math.h>
+
 
 #define VECTOR_IMPLEMENTATION
 #include "vector.h"
+
+#define IS_NULL(x)  if(x == NULL) { \
+   	exit(1);								\
+}	
 
 enum {
 	//tamanho da hash, vai ser nosso modulo da função de hash polinomial
@@ -37,6 +42,7 @@ typedef struct{
 	bucket* bucket;
 }hashTable;
 
+hashTable *tempHash;
 
 
 //função para liberar a memoria da hashtable
@@ -57,11 +63,8 @@ void freeHashTable(hashTable *bkt){
 				free(p->chain);	
 				free(p->occupied);	
 				free(p);	
-
-
 			}
 	}
-
 		free(bkt);	
 }
 
@@ -177,13 +180,13 @@ void printHashTable(hashTable *bkt){
 	}	
 }
 
-//TODO
 hashTable *reallocHashTable(hashTable *bkt){
 	if(bkt == NULL)
 		return NULL;
 
-	//size_t test = sizeof(*bkt) * 2;//16
-	hashTable *tempHash = malloc(sizeof(*bkt)*2);//8	
+	size_t test = pow(sizeof(*bkt), 2);//16
+								   
+	tempHash = malloc(test);//8	
 
 	if(tempHash == NULL){
 		printf("Cannot allocate memory to hashTable.bucket");
@@ -207,17 +210,29 @@ hashTable *reallocHashTable(hashTable *bkt){
 	}
 
 	for(int i = 0; i < BUCKET_SIZE; i++){
-		tempHash[i] = bkt[i];
-		tempHash[i].bucket = bkt[i].bucket;
+		//tempHash[i] = bkt[i];
+		//tempHash[i].bucket = bkt[i].bucket;
 		for (int j = 0; j < BUCKET_SIZE; j++){
 			tempHash[i].bucket->chain[j] = bkt[i].bucket->chain[j];	
 			tempHash[i].bucket->occupied[j] = bkt[i].bucket->occupied[j];	
 			tempHash[i].bucket->keys[j] = bkt[i].bucket->keys[j];	
+			bkt[i].bucket->keys[j] = NULL;
 		}
 	}	
 
-	printHashTable(tempHash);
 	//============================================
+
+	for (int i = 0; i < BUCKET_SIZE; i++) {
+		bucket *old = bkt[i].bucket;
+
+		if (old == NULL)
+			continue;
+
+		free(old->chain);
+		free(old->occupied);
+		free(old);
+	}
+	free(bkt);
 
 	return tempHash;
 }
@@ -265,7 +280,9 @@ int main(void){
 	printf("search 6 %d\n", hashSearch(bkt,k6));
 	
 	//vai dar erro
-//	bkt = reallocHashTable(bkt);
+	bkt = reallocHashTable(bkt);
+	
+	printf("|||||||||||||||||||||||||||||||||||||||||||||||||||||| \n");
 	char *k7 = "t";
 	int v7 = 26;
 	hashInsert(bkt,k7,v7);
@@ -285,8 +302,6 @@ int main(void){
 
 	printHashTable(bkt);
 
-	printf("||||||||||||||||||||||||||||||||||||||||||||||||||||||");
-	reallocHashTable(bkt);
 	freeHashTable(bkt);
 	return 0;
 }
