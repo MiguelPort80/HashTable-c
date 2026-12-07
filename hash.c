@@ -3,7 +3,8 @@
  * [x] HASH TABLE
  * [x] CHAINING 
  * [x] COLLISION FIX
- * [ ] REALLOC HASH TABLE
+ * [x] REALLOC HASH TABLE
+ * [ ] REFACTOR THE HASH TABLE STRUCT
  * [ ] ARENA USE
 */
 #include <stddef.h>
@@ -40,6 +41,7 @@ typedef struct {
 
 typedef struct{
 	bucket* bucket;
+	int capacity;
 }hashTable;
 
 hashTable *tempHash;
@@ -52,12 +54,12 @@ void freeHashTable(hashTable *bkt){
 
 
 	if(bkt->bucket != NULL){
-			for(int i = 0; i < BUCKET_SIZE; i++){
+			for(int i = 0; i < bkt->capacity; i++){
 				//só para simplificar o uso de bucket
 				bucket *p = bkt[i].bucket;
 				if (p == NULL) continue;
 
-				for(int j = 0; j < BUCKET_SIZE; j++){
+				for(int j = 0; j < bkt->capacity; j++){
 					free(p->keys[j]);	
 				}
 				free(p->chain);	
@@ -122,7 +124,7 @@ hashTable *hashInit(){
 			return NULL;
 		}
 	}
-		
+	bkt->capacity = BUCKET_SIZE;	
 	return bkt;
 }
 
@@ -133,7 +135,7 @@ int hashInsert(hashTable *bkt,char *key ,int value){
 	}
 
 	int hash = calculateHash(key);
-	for(int i = 0; i < BUCKET_SIZE; i++){
+	for(int i = 0; i < bkt->capacity; i++){
 		//verifica se a posição já foi ocupada
 		//se estiver vazia o resultado será 0
 		if(bkt[hash].bucket->occupied[i] == 0){
@@ -158,7 +160,7 @@ int hashSearch(hashTable *bkt, char *key){
 
 	int hash = calculateHash(key);
 
-	for(int i = 0; i < BUCKET_SIZE; i++){
+	for(int i = 0; i < bkt->capacity; i++){
 				//compara a string de keys[i] com a key informada
 				if(strcmp(bkt[hash].bucket->keys[i], key) == 0){
 					return bkt[hash].bucket->chain[i];
@@ -173,8 +175,8 @@ int hashSearch(hashTable *bkt, char *key){
 void printHashTable(hashTable *bkt){
 	if(bkt == NULL)
 		return;
-	for(int i = 0; i < BUCKET_SIZE; i++){
-		for (int j = 0; j < BUCKET_SIZE; j++){
+	for(int i = 0; i < bkt->capacity; i++){
+		for (int j = 0; j < bkt->capacity; j++){
 			printf("%s = %d\n",bkt[i].bucket->keys[j], bkt[i].bucket->chain[j] );
 		}
 	}	
@@ -220,7 +222,6 @@ hashTable *reallocHashTable(hashTable *bkt){
 		}
 	}	
 
-	//============================================
 
 	for (int i = 0; i < BUCKET_SIZE; i++) {
 		bucket *old = bkt[i].bucket;
