@@ -4,7 +4,7 @@
  * [x] CHAINING 
  * [x] COLLISION FIX
  * [x] REALLOC HASH TABLE
- * [ ] REFACTOR THE HASH TABLE STRUCT
+ * [x] REFACTOR THE HASH TABLE STRUCT
  * [ ] ARENA USE
 */
 #include <stddef.h>
@@ -54,7 +54,7 @@ void freeHashTable(hashTable *bkt){
 
 
 	if(bkt->bucket != NULL){
-			for(int i = 0; i < bkt->capacity; i++){
+			for(int i = 0; i < BUCKET_SIZE; i++){
 				//só para simplificar o uso de bucket
 				bucket *p = bkt[i].bucket;
 				if (p == NULL) continue;
@@ -175,9 +175,9 @@ int hashSearch(hashTable *bkt, char *key){
 void printHashTable(hashTable *bkt){
 	if(bkt == NULL)
 		return;
-	for(int i = 0; i < bkt->capacity; i++){
+	for(int i = 0; i < BUCKET_SIZE; i++){
 		for (int j = 0; j < bkt->capacity; j++){
-			printf("%s = %d\n",bkt[i].bucket->keys[j], bkt[i].bucket->chain[j] );
+			printf("bucket[%d]  KEY[%s] = VALUE[%d]\n",i,bkt[i].bucket->keys[j], bkt[i].bucket->chain[j] );
 		}
 	}	
 }
@@ -186,35 +186,34 @@ hashTable *reallocHashTable(hashTable *bkt){
 	if(bkt == NULL)
 		return NULL;
 
-	size_t test = pow(sizeof(*bkt), 2);//16
+	size_t test = pow(sizeof(*bkt), bkt->capacity);
 								   
-	tempHash = malloc(test);//8	
+	tempHash = malloc(test);	
 
 	if(tempHash == NULL){
 		printf("Cannot allocate memory to hashTable.bucket");
 		return NULL;
 	}
 
-	for(int i = 0; i < BUCKET_SIZE; i++){
-		tempHash[i].bucket = calloc(1, sizeof(*bkt->bucket) + BUCKET_SIZE * 2 * sizeof(char *) );
+	for(int i = 0; i < bkt->capacity ; i++){
+		tempHash[i].bucket = calloc(1, sizeof(*bkt->bucket) + bkt->capacity * 2 * sizeof(char *) );
 
 		if(tempHash[i].bucket == NULL){
 			printf("Cannot allocate memory to hashTable.bucket");
 			return NULL;
 		}
 
-		tempHash[i].bucket->chain = (int *) calloc(BUCKET_SIZE*2, sizeof(int));
-		tempHash[i].bucket->occupied = (int *) calloc(BUCKET_SIZE*2, sizeof(int));
+		tempHash[i].bucket->chain = (int *) calloc(bkt->capacity*2, sizeof(int));
+		tempHash[i].bucket->occupied = (int *) calloc(bkt->capacity*2, sizeof(int));
 		if(tempHash[i].bucket->chain == NULL || tempHash[i].bucket->occupied == NULL){
 			printf("Cannot allocate memory to hashTable.bucket->x");
 			return NULL;
 		}
 	}
 
-	for(int i = 0; i < BUCKET_SIZE; i++){
-		//tempHash[i] = bkt[i];
-		//tempHash[i].bucket = bkt[i].bucket;
-		for (int j = 0; j < BUCKET_SIZE; j++){
+	tempHash->capacity = bkt->capacity * 2;
+	for(int i = 0; i < bkt->capacity; i++){
+		for (int j = 0; j < bkt->capacity; j++){
 			tempHash[i].bucket->chain[j] = bkt[i].bucket->chain[j];	
 			tempHash[i].bucket->occupied[j] = bkt[i].bucket->occupied[j];	
 			tempHash[i].bucket->keys[j] = bkt[i].bucket->keys[j];	
@@ -223,7 +222,7 @@ hashTable *reallocHashTable(hashTable *bkt){
 	}	
 
 
-	for (int i = 0; i < BUCKET_SIZE; i++) {
+	for (int i = 0; i < bkt->capacity; i++) {
 		bucket *old = bkt[i].bucket;
 
 		if (old == NULL)
@@ -252,37 +251,29 @@ int main(void){
 	int v2 = 21;
 	hashInsert(bkt,k2,v2);
 
-	printf("search 1 %d\n", hashSearch(bkt,k1));
-	printf("search 2 %d\n", hashSearch(bkt,k2));
 	
 	char *k3 = "a";
 	int v3 = 22;
 	hashInsert(bkt,k3,v3);
 
-	printf("search 3 %d\n", hashSearch(bkt,k3));
 
 	char *k4 = "k";
 	int v4 = 23;
 	hashInsert(bkt,k4,v4);
 
-	printf("search 4 %d\n", hashSearch(bkt,k4));
 
 	char *k5 = "s";
 	int v5 = 24;
 	hashInsert(bkt,k5,v5);
-
-	printf("search 5 %d\n", hashSearch(bkt,k5));
 
 
 	char *k6 = "w";
 	int v6 = 25;
 	hashInsert(bkt,k6,v6);
 
-	printf("search 6 %d\n", hashSearch(bkt,k6));
-	
-	//vai dar erro
 	bkt = reallocHashTable(bkt);
 	
+	// ==== os que dão erro
 	printf("|||||||||||||||||||||||||||||||||||||||||||||||||||||| \n");
 	char *k7 = "t";
 	int v7 = 26;
