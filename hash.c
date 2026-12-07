@@ -5,6 +5,7 @@
  * [x] COLLISION FIX
  * [x] REALLOC HASH TABLE
  * [x] REFACTOR THE HASH TABLE STRUCT
+ * [ ] REFACTOR THE HASH TABLE STRUCT AGAIN 
  * [ ] ARENA USE
 */
 #include <stddef.h>
@@ -47,28 +48,8 @@ typedef struct{
 hashTable *tempHash;
 
 
-//função para liberar a memoria da hashtable
-void freeHashTable(hashTable *bkt){
-	if(bkt == NULL)
-		return;
+int isBucketFull(hashTable *hash, bucket *bkt);
 
-
-	if(bkt->bucket != NULL){
-			for(int i = 0; i < BUCKET_SIZE; i++){
-				//só para simplificar o uso de bucket
-				bucket *p = bkt[i].bucket;
-				if (p == NULL) continue;
-
-				for(int j = 0; j < bkt->capacity; j++){
-					free(p->keys[j]);	
-				}
-				free(p->chain);	
-				free(p->occupied);	
-				free(p);	
-			}
-	}
-		free(bkt);	
-}
 
 //função para converter um array de chars para um vetor de valores ASCII equivalentes
 vector *charToAscii(char *chars, vector *vt){
@@ -80,6 +61,8 @@ vector *charToAscii(char *chars, vector *vt){
 	}
 	return vt;
 }
+
+
 
 
 //função que calcula o hash polinomial, basicamente ela transforma uma string em uma chave que será o local onde armazenaremos o valor informado
@@ -177,17 +160,20 @@ void printHashTable(hashTable *bkt){
 		return;
 	for(int i = 0; i < BUCKET_SIZE; i++){
 		for (int j = 0; j < bkt->capacity; j++){
-			printf("bucket[%d]  KEY[%s] = VALUE[%d]\n",i,bkt[i].bucket->keys[j], bkt[i].bucket->chain[j] );
+			printf("BUCKET[%d] VALUE[%d]\n",i, bkt[i].bucket->chain[j] );
 		}
 	}	
 }
 
+//função que realoca a hashTable
 hashTable *reallocHashTable(hashTable *bkt){
 	if(bkt == NULL)
 		return NULL;
 
+	//calculamos o novo tamanho
 	size_t test = pow(sizeof(*bkt), bkt->capacity);
-								   
+							
+	//crimaos um novo hash temporario para poder trabalhar com os dados de bkt com segurança	
 	tempHash = malloc(test);	
 
 	if(tempHash == NULL){
@@ -195,33 +181,43 @@ hashTable *reallocHashTable(hashTable *bkt){
 		return NULL;
 	}
 
+	//alocamos tempHash
 	for(int i = 0; i < bkt->capacity ; i++){
-		tempHash[i].bucket = calloc(1, sizeof(*bkt->bucket) + bkt->capacity * 2 * sizeof(char *) );
+		int bucketsFull = isBucketFull(bkt,bkt[i].bucket);
+		if(bucketsFull){
+			tempHash[i].bucket = calloc(1, sizeof(*bkt->bucket) + bkt->capacity * 2 * sizeof(char *) );
 
-		if(tempHash[i].bucket == NULL){
-			printf("Cannot allocate memory to hashTable.bucket");
-			return NULL;
-		}
+			if(tempHash[i].bucket == NULL){
+				printf("Cannot allocate memory to hashTable.bucket");
+				return NULL;
+			}
 
-		tempHash[i].bucket->chain = (int *) calloc(bkt->capacity*2, sizeof(int));
-		tempHash[i].bucket->occupied = (int *) calloc(bkt->capacity*2, sizeof(int));
-		if(tempHash[i].bucket->chain == NULL || tempHash[i].bucket->occupied == NULL){
-			printf("Cannot allocate memory to hashTable.bucket->x");
-			return NULL;
+			tempHash[i].bucket->chain = (int *) calloc(bkt->capacity*2, sizeof(int));
+			tempHash[i].bucket->occupied = (int *) calloc(bkt->capacity*2, sizeof(int));
+			if(tempHash[i].bucket->chain == NULL || tempHash[i].bucket->occupied == NULL){
+				printf("Cannot allocate memory to hashTable.bucket->x");
+				return NULL;
+			}
 		}
 	}
 
+	//definimos a nova capacidade
 	tempHash->capacity = bkt->capacity * 2;
+	//copiamos os dados de bkt para tempHash
 	for(int i = 0; i < bkt->capacity; i++){
-		for (int j = 0; j < bkt->capacity; j++){
-			tempHash[i].bucket->chain[j] = bkt[i].bucket->chain[j];	
-			tempHash[i].bucket->occupied[j] = bkt[i].bucket->occupied[j];	
-			tempHash[i].bucket->keys[j] = bkt[i].bucket->keys[j];	
-			bkt[i].bucket->keys[j] = NULL;
+		int bucketsFull = isBucketFull(bkt,bkt[i].bucket);
+		if(bucketsFull){
+			for (int j = 0; j < bkt->capacity; j++){
+				tempHash[i].bucket->chain[j] = bkt[i].bucket->chain[j];	
+				tempHash[i].bucket->occupied[j] = bkt[i].bucket->occupied[j];	
+				tempHash[i].bucket->keys[j] = bkt[i].bucket->keys[j];	
+				//liberamos o espaço de keys no bkt 
+				bkt[i].bucket->keys[j] = NULL;
+			}
 		}
 	}	
 
-
+	//liberamos o bkt
 	for (int i = 0; i < bkt->capacity; i++) {
 		bucket *old = bkt[i].bucket;
 
@@ -237,7 +233,39 @@ hashTable *reallocHashTable(hashTable *bkt){
 	return tempHash;
 }
 
+//TODO
+//não sei como fazer isso funcionar KAKAKAK
+int isBucketFull(hashTable *hash, bucket *bkt){
+	if(bkt == NULL || hash == NULL)
+		return -1;
+	if(bkt->occupied[hash->capacity-1] == 0)
+		return 0;
+	
+	return 1;
+}
 
+//função para liberar a memoria da hashtable
+void freeHashTable(hashTable *bkt){
+	if(bkt == NULL)
+		return;
+
+
+	if(bkt->bucket != NULL){
+			for(int i = 0; i < BUCKET_SIZE; i++){
+				//só para simplificar o uso de bucket
+				bucket *p = bkt[i].bucket;
+				if (p == NULL) continue;
+
+				for(int j = 0; j < bkt->capacity; j++){
+					free(p->keys[j]);	
+				}
+				free(p->chain);	
+				free(p->occupied);	
+				free(p);	
+			}
+	}
+		free(bkt);	
+}
 
 int main(void){
 
@@ -271,8 +299,10 @@ int main(void){
 	int v6 = 25;
 	hashInsert(bkt,k6,v6);
 
-	bkt = reallocHashTable(bkt);
+
+	printHashTable(bkt);
 	
+	bkt = reallocHashTable(bkt);
 	// ==== os que dão erro
 	printf("|||||||||||||||||||||||||||||||||||||||||||||||||||||| \n");
 	char *k7 = "t";
