@@ -5,7 +5,7 @@
  * [x] COLLISION FIX
  * [x] REALLOC HASH TABLE
  * [x] REFACTOR THE HASH TABLE STRUCT
- * [ ] REFACTOR THE HASH TABLE STRUCT AGAIN 
+ * [x] REFACTOR THE HASH TABLE STRUCT AGAIN 
  * [ ] ARENA USE
 */
 #include <stddef.h>
@@ -102,12 +102,12 @@ hashTable *hashInit(){
 
 		bkt[i].bucket->chain = (int *) calloc(BUCKET_SIZE, sizeof(int));
 		bkt[i].bucket->occupied = (int *) calloc(BUCKET_SIZE, sizeof(int));
+		bkt[i].capacity = BUCKET_SIZE;	
 		if(bkt[i].bucket->chain == NULL || bkt[i].bucket->occupied == NULL){
 			printf("Cannot allocate memory to hashTable.bucket->x");
 			return NULL;
 		}
 	}
-	bkt->capacity = BUCKET_SIZE;	
 	return bkt;
 }
 
@@ -118,16 +118,18 @@ int hashInsert(hashTable *bkt,char *key ,int value){
 	}
 
 	int hash = calculateHash(key);
-	for(int i = 0; i < bkt->capacity; i++){
-		//verifica se a posição já foi ocupada
-		//se estiver vazia o resultado será 0
-		if(bkt[hash].bucket->occupied[i] == 0){
-			bkt[hash].bucket->chain[i] = value;
-			bkt[hash].bucket->occupied[i] = 1;
-			//strdup duplica a string key para o valor de keys, retorna um ponteiro para a localização da string. Melhor que usar a key pura(mexer com strings em C é uma merda
-			bkt[hash].bucket->keys[i] = strdup(key);
-			return HASH_OK;
-		}	
+	for(int i = 0; i < BUCKET_SIZE; i++){
+		for(int j = 0; j < bkt[i].capacity; j++){
+			//verifica se a posição já foi ocupada
+			//se estiver vazia o resultado será 0
+			if(bkt[hash].bucket->occupied[j] == 0){
+				bkt[hash].bucket->chain[j] = value;
+				bkt[hash].bucket->occupied[j] = 1;
+				//strdup duplica a string key para o valor de keys, retorna um ponteiro para a localização da string. Melhor que usar a key pura(mexer com strings em C é uma merda
+				bkt[hash].bucket->keys[j] = strdup(key);
+				return HASH_OK;
+			}	
+		}
 	}
 	fprintf(stderr, "Error: Bucket %d is already full, cannot insert value key['%s']:%d\n",hash,key,value);
 	return HASH_BUCKET_FULL;
@@ -159,7 +161,7 @@ void printHashTable(hashTable *bkt){
 	if(bkt == NULL)
 		return;
 	for(int i = 0; i < BUCKET_SIZE; i++){
-		for (int j = 0; j < bkt->capacity; j++){
+		for (int j = 0; j < bkt[i].capacity; j++){
 			printf("BUCKET[%d] VALUE[%d]\n",i, bkt[i].bucket->chain[j] );
 		}
 	}	
@@ -198,11 +200,20 @@ hashTable *reallocHashTable(hashTable *bkt){
 				printf("Cannot allocate memory to hashTable.bucket->x");
 				return NULL;
 			}
+			//definimos a nova capacidade
+			tempHash[i].capacity = bkt[i].capacity * 2;
+		}else{
+			tempHash[i].bucket = calloc(1, sizeof(*bkt->bucket) + bkt->capacity * sizeof(char *) );
+			tempHash[i].bucket->chain = (int *) calloc(bkt->capacity, sizeof(int));
+			tempHash[i].bucket->occupied = (int *) calloc(bkt->capacity, sizeof(int));
+			if(tempHash[i].bucket->chain == NULL || tempHash[i].bucket->occupied == NULL){
+				printf("Cannot allocate memory to hashTable.bucket->x");
+				return NULL;
+			}
+			tempHash[i].capacity = bkt[i].capacity;
 		}
 	}
 
-	//definimos a nova capacidade
-	tempHash->capacity = bkt->capacity * 2;
 	//copiamos os dados de bkt para tempHash
 	for(int i = 0; i < bkt->capacity; i++){
 		int bucketsFull = isBucketFull(bkt,bkt[i].bucket);
@@ -256,7 +267,7 @@ void freeHashTable(hashTable *bkt){
 				bucket *p = bkt[i].bucket;
 				if (p == NULL) continue;
 
-				for(int j = 0; j < bkt->capacity; j++){
+				for(int j = 0; j < bkt[i].capacity; j++){
 					free(p->keys[j]);	
 				}
 				free(p->chain);	
