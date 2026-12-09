@@ -1,10 +1,10 @@
-# PROJETO
+# HASH TABLE EM C 
 
-Esse é um projeto de Hash Table utilizando Chaning e linguagem C.
+Esse é um projeto de Hash Table utilizando Chaning, método de divisão como função hash e linguagem C.
 
 Esse projeto se baseou no artigo: https://medium.com/@william.spader/hashtable-a-ci%C3%AAncia-da-estrutura-de-dados-key-value-a8918dbcbed
 
-Ainda falta implementar Arenas como forma de gerenciar a memória e transformar hash.c em um Header file só para facilitar o uso em outros projetos.
+Ainda falta implementar Arenas como forma de gerenciar a memória. 
 
 ---
 

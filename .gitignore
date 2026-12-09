@@ -12,6 +12,7 @@ tags
 *.elf
 *.out
 hash
+example
 
 # Linker output
 *.ilk
