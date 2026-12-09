@@ -1,3 +1,5 @@
+#ifndef HASH_H 
+#define HASH_H
 /* TODO:
  * [x] HASHING FUCTION
  * [x] HASH TABLE
@@ -45,12 +47,31 @@ typedef struct{
 	int capacity;
 }hashTable;
 
-hashTable *tempHash;
-
+//PROTOTYPES
 
 int isBucketFull(hashTable *hash, bucket *bkt);
 
+vector *charToAscii(char *chars, vector *vt);
 
+int calculateHash(char* chars);
+
+hashTable *hashInit();
+
+int hashInsert(hashTable *bkt,char *key ,int value);
+
+int hashSearch(hashTable *bkt, char *key);
+
+void printHashTable(hashTable *bkt);
+
+int isBucketFull(hashTable *hash, bucket *bkt);
+
+hashTable *reallocHashTable(hashTable *bkt);
+
+void freeHashTable(hashTable *bkt);
+
+
+
+#ifdef HASH_IMPLEMENTATION
 //função para converter um array de chars para um vetor de valores ASCII equivalentes
 vector *charToAscii(char *chars, vector *vt){
 	size_t length = strlen(chars);
@@ -176,7 +197,7 @@ hashTable *reallocHashTable(hashTable *bkt){
 	size_t test = pow(sizeof(*bkt), bkt->capacity);
 							
 	//crimaos um novo hash temporario para poder trabalhar com os dados de bkt com segurança	
-	tempHash = malloc(test);	
+	hashTable *tempHash = malloc(test);	
 
 	if(tempHash == NULL){
 		printf("Cannot allocate memory to hashTable.bucket");
@@ -244,7 +265,6 @@ hashTable *reallocHashTable(hashTable *bkt){
 	return tempHash;
 }
 
-//TODO
 //não sei como fazer isso funcionar KAKAKAK
 int isBucketFull(hashTable *hash, bucket *bkt){
 	if(bkt == NULL || hash == NULL)
@@ -277,64 +297,5 @@ void freeHashTable(hashTable *bkt){
 	}
 		free(bkt);	
 }
-
-int main(void){
-
-	hashTable *bkt = hashInit();
-
-	char *k1 = "eu amo sonic";
-	int v1 = 20;
-	hashInsert(bkt,k1,v1);
-
-	char *k2 = "miguel";
-	int v2 = 21;
-	hashInsert(bkt,k2,v2);
-
-	
-	char *k3 = "a";
-	int v3 = 22;
-	hashInsert(bkt,k3,v3);
-
-
-	char *k4 = "k";
-	int v4 = 23;
-	hashInsert(bkt,k4,v4);
-
-
-	char *k5 = "s";
-	int v5 = 24;
-	hashInsert(bkt,k5,v5);
-
-
-	char *k6 = "w";
-	int v6 = 25;
-	hashInsert(bkt,k6,v6);
-
-
-	printHashTable(bkt);
-	
-	bkt = reallocHashTable(bkt);
-	// ==== os que dão erro
-	printf("|||||||||||||||||||||||||||||||||||||||||||||||||||||| \n");
-	char *k7 = "t";
-	int v7 = 26;
-	hashInsert(bkt,k7,v7);
-
-	char *k8 = "odeio isso";
-	int v8 = 28;
-	hashInsert(bkt,k8,v8);	
-	
-	char *k9 = "porra";
-	int v9 = 29;
-	hashInsert(bkt,k9,v9);	
-
-	// ====
-	char *k10 = "0";
-	int v10 = 30;
-	hashInsert(bkt,k10,v10);	
-
-	printHashTable(bkt);
-
-	freeHashTable(bkt);
-	return 0;
-}
+#endif
+#endif
